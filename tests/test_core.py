@@ -29,3 +29,14 @@ def test_smooth_trajectory():
     assert smoothed.shape == trajectory.shape
     assert abs(smoothed[2, 0]) < 10.0
 
+def test_apply_transform():
+    from stabilizer.core import apply_transform
+    frame = np.ones((100, 100, 3), dtype=np.uint8) * 255
+    # Move frame by 10 pixels right and 5 down. No rotation.
+    dx, dy, da = 10.0, 5.0, 0.0
+    transformed = apply_transform(frame, dx, dy, da)
+    assert transformed.shape == frame.shape
+    # Ensure that empty regions are black
+    assert np.all(transformed[0:5, 0:5] == 0)
+
+

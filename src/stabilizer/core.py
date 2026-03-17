@@ -40,3 +40,82 @@ def smooth_trajectory(trajectory, radius):
         smoothed_trajectory[i] = np.mean(trajectory[start:end], axis=0)
     return smoothed_trajectory
 
+def apply_transform(frame, dx, dy, da):
+    h, w = frame.shape[:2]
+    # Reconstruct transformation matrix
+    m = np.zeros((2, 3), np.float32)
+    m[0, 0] = np.cos(da)
+    m[0, 1] = -np.sin(da)
+    m[1, 0] = np.sin(da)
+    m[1, 1] = np.cos(da)
+    m[0, 2] = dx
+    m[1, 2] = dy
+    
+    return cv2.warpAffine(frame, m, (w, h))
+
+def stabilize_video(input_path, output_path, smoothing_radius=30):
+    cap = cv2.VideoCapture(input_path)
+    if not cap.isOpened():
+        print(f"Error opening video file {input_path}")
+        return
+
+    n_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+    out = cv2.VideoWriter(output_path, fourcc, fps, (w, h))
+    
+    success, prev = cap.read()
+    if not success:
+        return
+        
+    prev_gray = cv2.cvtColor(prev, cv2.COLOR_BGR2GRAY)
+    
+    transforms = []
+    
+    # Pass 1: Extract transformations
+    for _ in range(n_frames - 1):
+        success, curr = cap.read()
+        if not success:
+            break
+        curr_gray = cv2.cvtColor(curr, cv2.COLOR_BGR2GRAY)
+        
+        transform = extract_transform(prev_gray, curr_gray)
+        transforms.append(transform)
+        prev_gray = curr_gray
+
+    if not transforms:
+        cap.release()
+        out.release()
+        return
+        
+    transforms = np.array(transforms)
+    
+    # Calculate trajectory (cumulative sum of transforms)
+    trajectory = np.cumsum(transforms, axis=0)
+    
+    # Smooth trajectory
+    smoothed_trajectory = smooth_trajectory(trajectory, radius=smoothing_radius)
+    
+    # Calculate new transforms
+    difference = smoothed_trajectory - trajectory
+    transforms_smooth = transforms + difference
+
+    # Reset stream to first frame
+    cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+    
+    # Pass 2: Apply transformations
+    for i in range(n_frames - 1):
+        success, frame = cap.read()
+        if not success:
+            break
+            
+        dx, dy, da = transforms_smooth[i]
+        stabilized_frame = apply_transform(frame, dx, dy, da)
+        out.write(stabilized_frame)
+        
+    cap.release()
+    out.release()
+
+
