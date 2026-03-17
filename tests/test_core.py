@@ -12,19 +12,19 @@ def test_extract_transform():
     # Extract translation
     transform = extract_transform(frame1, frame2)
     assert transform is not None
-    assert len(transform) == 4 # dx, dy, da, ds
+    assert len(transform) == 4 # dx, dy, da, ds_log
     assert abs(transform[0] - 5.0) < 1.0 # dx should be approx 5
     assert abs(transform[1]) < 1.0 # dy should be approx 0
-    assert abs(transform[3] - 1.0) < 0.1 # ds should be approx 1.0
+    assert abs(transform[3]) < 0.1 # ds_log should be approx 0.0
 
 def test_smooth_trajectory():
     from stabilizer.core import smooth_trajectory
     trajectory = np.array([
-        [0.0, 0.0, 0.0, 1.0],
-        [10.0, -5.0, 0.1, 1.1],
-        [-10.0, 5.0, -0.1, 0.9],
-        [5.0, -2.0, 0.05, 1.05],
-        [-5.0, 2.0, -0.05, 0.95]
+        [0.0, 0.0, 0.0, 0.0],
+        [10.0, -5.0, 0.1, 0.1],
+        [-10.0, 5.0, -0.1, -0.1],
+        [5.0, -2.0, 0.05, 0.05],
+        [-5.0, 2.0, -0.05, -0.05]
     ])
     smoothed = smooth_trajectory(trajectory, radius=2)
     assert smoothed.shape == trajectory.shape
