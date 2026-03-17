@@ -56,7 +56,7 @@ def apply_transform(frame, dx, dy, da, ds):
     
     return cv2.warpAffine(frame, m, (w, h))
 
-def stabilize_video(input_path, output_path, smoothing_radius=30):
+def stabilize_video(input_path, output_path, smoothing_radius=30, mode='smooth', mask_center=False):
     cap = cv2.VideoCapture(input_path)
     if not cap.isOpened():
         print(f"Error opening video file {input_path}")
