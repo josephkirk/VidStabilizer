@@ -15,3 +15,17 @@ def test_extract_transform():
     assert len(transform) == 3 # dx, dy, da
     assert abs(transform[0] - 5.0) < 1.0 # dx should be approx 5
     assert abs(transform[1]) < 1.0 # dy should be approx 0
+
+def test_smooth_trajectory():
+    from stabilizer.core import smooth_trajectory
+    trajectory = np.array([
+        [0.0, 0.0, 0.0],
+        [10.0, -5.0, 0.1],
+        [-10.0, 5.0, -0.1],
+        [5.0, -2.0, 0.05],
+        [-5.0, 2.0, -0.05]
+    ])
+    smoothed = smooth_trajectory(trajectory, radius=2)
+    assert smoothed.shape == trajectory.shape
+    assert abs(smoothed[2, 0]) < 10.0
+

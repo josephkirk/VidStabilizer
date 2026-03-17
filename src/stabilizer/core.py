@@ -31,3 +31,12 @@ def extract_transform(prev_gray, curr_gray):
     da = np.arctan2(m[1, 0], m[0, 0])
     
     return [dx, dy, da]
+
+def smooth_trajectory(trajectory, radius):
+    smoothed_trajectory = np.copy(trajectory)
+    for i in range(len(trajectory)):
+        start = max(0, i - radius)
+        end = min(len(trajectory), i + radius + 1)
+        smoothed_trajectory[i] = np.mean(trajectory[start:end], axis=0)
+    return smoothed_trajectory
+
