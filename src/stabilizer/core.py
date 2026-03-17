@@ -105,12 +105,16 @@ def stabilize_video(input_path, output_path, smoothing_radius=30, mode='smooth',
     # Calculate trajectory (cumulative sum of transforms)
     trajectory = np.cumsum(transforms, axis=0)
     
-    # Smooth trajectory
-    smoothed_trajectory = smooth_trajectory(trajectory, radius=smoothing_radius)
-    
-    # Calculate new transforms
-    difference = smoothed_trajectory - trajectory
-    transforms_smooth = transforms + difference
+    if mode == 'smooth':
+        # Smooth trajectory
+        smoothed_trajectory = smooth_trajectory(trajectory, radius=smoothing_radius)
+        
+        # Calculate new transforms
+        difference = smoothed_trajectory - trajectory
+        transforms_smooth = transforms + difference
+    elif mode == 'lock':
+        # Apply exact opposite of cumulative trajectory to lock background
+        transforms_smooth = -trajectory
 
     # Reset stream to first frame
     cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
