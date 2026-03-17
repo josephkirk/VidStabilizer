@@ -40,4 +40,19 @@ def test_apply_transform():
     # Ensure that empty regions are black
     assert np.all(transformed[0:5, 0:5] == 0)
 
+def test_extract_transform_with_mask():
+    from stabilizer.core import extract_transform
+    frame1 = np.zeros((100, 100), dtype=np.uint8)
+    frame1[45:55, 45:55] = 255 # Object in dead center
+    frame1[10:20, 10:20] = 255 # Object in corner
+    
+    frame2 = np.zeros((100, 100), dtype=np.uint8)
+    frame2[45:55, 50:60] = 255 # Center moves right by 5
+    frame2[10:20, 10:20] = 255 # Corner stays still
+    
+    # Without mask, it might track the moving center
+    # With mask, it MUST track the still corner (dx = 0)
+    transform = extract_transform(frame1, frame2, mask_center=True)
+    assert abs(transform[0]) < 0.1 # dx should be 0 because corner didn't move
+
 

@@ -1,9 +1,16 @@
 import cv2
 import numpy as np
 
-def extract_transform(prev_gray, curr_gray):
+def extract_transform(prev_gray, curr_gray, mask_center=False):
+    mask = None
+    if mask_center:
+        h, w = prev_gray.shape
+        mask = np.ones((h, w), dtype=np.uint8) * 255
+        # Mask out center 50% horizontally and vertically
+        mask[h//4 : 3*h//4, w//4 : 3*w//4] = 0
+
     # Find features in previous frame
-    prev_pts = cv2.goodFeaturesToTrack(prev_gray, maxCorners=200, qualityLevel=0.01, minDistance=30, blockSize=3)
+    prev_pts = cv2.goodFeaturesToTrack(prev_gray, mask=mask, maxCorners=200, qualityLevel=0.01, minDistance=30, blockSize=3)
     if prev_pts is None:
         return [0.0, 0.0, 0.0, 1.0]
         
@@ -84,7 +91,7 @@ def stabilize_video(input_path, output_path, smoothing_radius=30, mode='smooth',
             break
         curr_gray = cv2.cvtColor(curr, cv2.COLOR_BGR2GRAY)
         
-        transform = extract_transform(prev_gray, curr_gray)
+        transform = extract_transform(prev_gray, curr_gray, mask_center)
         transforms.append(transform)
         prev_gray = curr_gray
 
