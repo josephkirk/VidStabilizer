@@ -12,18 +12,19 @@ def test_extract_transform():
     # Extract translation
     transform = extract_transform(frame1, frame2)
     assert transform is not None
-    assert len(transform) == 3 # dx, dy, da
+    assert len(transform) == 4 # dx, dy, da, ds
     assert abs(transform[0] - 5.0) < 1.0 # dx should be approx 5
     assert abs(transform[1]) < 1.0 # dy should be approx 0
+    assert abs(transform[3] - 1.0) < 0.1 # ds should be approx 1.0
 
 def test_smooth_trajectory():
     from stabilizer.core import smooth_trajectory
     trajectory = np.array([
-        [0.0, 0.0, 0.0],
-        [10.0, -5.0, 0.1],
-        [-10.0, 5.0, -0.1],
-        [5.0, -2.0, 0.05],
-        [-5.0, 2.0, -0.05]
+        [0.0, 0.0, 0.0, 1.0],
+        [10.0, -5.0, 0.1, 1.1],
+        [-10.0, 5.0, -0.1, 0.9],
+        [5.0, -2.0, 0.05, 1.05],
+        [-5.0, 2.0, -0.05, 0.95]
     ])
     smoothed = smooth_trajectory(trajectory, radius=2)
     assert smoothed.shape == trajectory.shape
@@ -32,9 +33,9 @@ def test_smooth_trajectory():
 def test_apply_transform():
     from stabilizer.core import apply_transform
     frame = np.ones((100, 100, 3), dtype=np.uint8) * 255
-    # Move frame by 10 pixels right and 5 down. No rotation.
-    dx, dy, da = 10.0, 5.0, 0.0
-    transformed = apply_transform(frame, dx, dy, da)
+    # Move frame by 10 pixels right and 5 down. No rotation. Scale of 1.0
+    dx, dy, da, ds = 10.0, 5.0, 0.0, 1.0
+    transformed = apply_transform(frame, dx, dy, da, ds)
     assert transformed.shape == frame.shape
     # Ensure that empty regions are black
     assert np.all(transformed[0:5, 0:5] == 0)

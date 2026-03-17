@@ -5,7 +5,7 @@ def extract_transform(prev_gray, curr_gray):
     # Find features in previous frame
     prev_pts = cv2.goodFeaturesToTrack(prev_gray, maxCorners=200, qualityLevel=0.01, minDistance=30, blockSize=3)
     if prev_pts is None:
-        return [0.0, 0.0, 0.0]
+        return [0.0, 0.0, 0.0, 1.0]
         
     # Calculate optical flow (i.e. track feature points)
     curr_pts, status, err = cv2.calcOpticalFlowPyrLK(prev_gray, curr_gray, prev_pts, None)
@@ -16,12 +16,12 @@ def extract_transform(prev_gray, curr_gray):
     curr_pts = curr_pts[idx]
     
     if len(prev_pts) < 3 or len(curr_pts) < 3:
-        return [0.0, 0.0, 0.0]
+        return [0.0, 0.0, 0.0, 1.0]
         
     # Estimate partial 2D affine transformation
     m, inliers = cv2.estimateAffinePartial2D(prev_pts, curr_pts)
     if m is None:
-        return [0.0, 0.0, 0.0]
+        return [0.0, 0.0, 0.0, 1.0]
         
     # Extract translatoin
     dx = m[0, 2]
@@ -30,7 +30,10 @@ def extract_transform(prev_gray, curr_gray):
     # Extract rotation angle
     da = np.arctan2(m[1, 0], m[0, 0])
     
-    return [dx, dy, da]
+    # Extract scale
+    ds = np.sqrt(m[0, 0]**2 + m[1, 0]**2)
+    
+    return [dx, dy, da, ds]
 
 def smooth_trajectory(trajectory, radius):
     smoothed_trajectory = np.copy(trajectory)
@@ -40,14 +43,14 @@ def smooth_trajectory(trajectory, radius):
         smoothed_trajectory[i] = np.mean(trajectory[start:end], axis=0)
     return smoothed_trajectory
 
-def apply_transform(frame, dx, dy, da):
+def apply_transform(frame, dx, dy, da, ds):
     h, w = frame.shape[:2]
     # Reconstruct transformation matrix
     m = np.zeros((2, 3), np.float32)
-    m[0, 0] = np.cos(da)
-    m[0, 1] = -np.sin(da)
-    m[1, 0] = np.sin(da)
-    m[1, 1] = np.cos(da)
+    m[0, 0] = ds * np.cos(da)
+    m[0, 1] = ds * -np.sin(da)
+    m[1, 0] = ds * np.sin(da)
+    m[1, 1] = ds * np.cos(da)
     m[0, 2] = dx
     m[1, 2] = dy
     
@@ -111,8 +114,8 @@ def stabilize_video(input_path, output_path, smoothing_radius=30):
         if not success:
             break
             
-        dx, dy, da = transforms_smooth[i]
-        stabilized_frame = apply_transform(frame, dx, dy, da)
+        dx, dy, da, ds = transforms_smooth[i]
+        stabilized_frame = apply_transform(frame, dx, dy, da, ds)
         out.write(stabilized_frame)
         
     cap.release()
